@@ -2,29 +2,63 @@
 % Please edit documentation in R/createDictionary.R
 \name{createDictionary}
 \alias{createDictionary}
-\title{Create a Specific Dictionary from NCI Thesaurus Data}
+\title{Create a Dictionary from NCI Thesaurus Data}
 \usage{
 createDictionary(source_data, semantic_types)
 }
 \arguments{
-\item{source_data}{A dataset derived from the NCI Thesaurus, expected to contain detailed term
-information including unique codes, synonyms, and semantic types. This data serves as the input
-for generating the dictionary.}
+\item{source_data}{A data frame containing processed NCIt concepts,
+typically the \code{thesaurus} element returned by \code{\link[=processThesaurus]{processThesaurus()}}.
+Must contain the columns \code{code}, \code{synonyms}, and \code{semantic_type},
+with \code{synonyms} and \code{semantic_type} stored as list-columns.}
 
-\item{semantic_types}{A character vector specifying the semantic types of interest. These types
-define the scope of the dictionary, determining which terms from the source data are included based
-on their semantic classification.}
+\item{semantic_types}{A character vector specifying one or more
+semantic types to include in the dictionary. Concepts are
+included if they belong to at least one specified semantic type.}
 }
 \value{
-Returns a dictionary object structured for annotation purposes. The dictionary is
-specifically designed to map unique codes (representing specific terms) to a list of synonyms,
-allowing for comprehensive term identification. This is particularly useful for annotating texts
-with terms that may appear in various synonymous forms.
+A \code{quanteda} dictionary object containing NCIt concept codes
+as dictionary keys and their associated synonyms as values.
+Each key corresponds to a unique NCIt concept code, and each
+value contains a character vector of synonyms for that concept.
 }
 \description{
-This function constructs a dictionary for a specific set of semantic types from the NCI Thesaurus data.
-It processes the source data to filter and organize terms based on the specified semantic types,
-facilitating the creation of targeted dictionaries for use in annotation tasks. The output dictionary
-is structured to associate unique codes with their corresponding synonyms, enhancing the annotation
-process by allowing for the identification of terms through various synonymous expressions.
+Creates a dictionary of NCI Thesaurus (NCIt) concepts belonging
+to one or more specified semantic types.
+
+The dictionary maps NCIt concept codes to their associated
+synonyms and is intended for terminology lookup and text
+annotation tasks.
+}
+\details{
+The function:
+\enumerate{
+\item Expands the \code{synonyms} and \code{semantic_type} list-columns.
+\item Filters concepts to retain only the specified semantic types.
+\item Removes duplicate records.
+\item Groups synonyms by NCIt concept code.
+\item Converts the resulting mapping into a
+\code{quanteda::dictionary} object.
+}
+
+The dictionary includes the synonyms provided in \code{source_data}.
+Any filtering or modification of synonyms should therefore be
+performed before calling this function.
+}
+\examples{
+\dontrun{
+NCIt_raw <- downloadThesaurus()
+thesaurus <- processThesaurus(NCIt = NCIt_raw)
+
+cancer_dict <- createDictionary(
+  source_data = thesaurus$thesaurus,
+  semantic_types = "Neoplastic Process"
+)
+
+print(cancer_dict)
+}
+
+}
+\seealso{
+\code{\link[=processThesaurus]{processThesaurus()}}
 }

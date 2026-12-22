@@ -2,33 +2,70 @@
 % Please edit documentation in R/getAncestors.R
 \name{getAncestors}
 \alias{getAncestors}
-\title{Retrieve Ancestors of NCI Thesaurus Terms}
+\title{Retrieve Ancestors of NCI Thesaurus Concepts}
 \usage{
 getAncestors(codes, db_connection)
 }
 \arguments{
-\item{codes}{A character vector of NCI Thesaurus concept codes whose ancestors should be retrieved.}
+\item{codes}{A character vector of NCIt concept codes for which
+ancestors should be retrieved.}
 
-\item{db_connection}{connection to a database that includes the \code{thesaurus_flat} and \code{parents} tables}
+\item{db_connection}{An active DBI database connection containing
+the \code{parents} and \code{thesaurus_flat} tables, typically populated
+using \code{\link[=saveThesaurus]{saveThesaurus()}}.}
 }
 \value{
-A data frame of ancestor concepts, including their codes and preferred terms.
+A data frame containing:
+\describe{
+\item{code}{NCIt concept code.}
+\item{PT}{Preferred term for the concept.}
+\item{distance}{Number of parent-child relationships separating
+the concept from the starting concept.}
+}
+
+Starting concepts are included with \code{distance = 0}, provided
+they are present in the \code{parents} table.
+Direct parents have \code{distance = 1}, grandparents have
+\code{distance = 2}, and so on.
 }
 \description{
-Given a set of codes, finds all ancestor concepts (e.g., parents, grandparents) from the NCI Thesaurus hierarchy.
+Retrieves the ancestors of one or more NCI Thesaurus (NCIt)
+concepts by recursively traversing parent-child relationships
+stored in a database.
 }
 \details{
-This function builds and executes a recursive SQL query to retrieve all ancestor nodes for a given list of concept codes.\cr
-Ancestors are identified using a parent-child relationship table (\code{NCIt_parents}).\cr
-The results are then merged with a pruned thesaurus (\code{NCIt_pruned}) to attach preferred terms (\code{PT}) for easier interpretation.
+The function uses a recursive SQL Common Table Expression (CTE)
+to traverse the NCIt hierarchy upwards.
 
-Internally, the function:
-\itemize{
-\item Quotes and formats the codes for SQL \code{IN} syntax\cr
-\item Uses a recursive CTE (Common Table Expression) to traverse upward through the concept hierarchy\cr
-\item Merges results with the pruned thesaurus for human-readable output
+Parent-child relationships are obtained from the \code{parents}
+table, while concept codes and preferred terms are retrieved
+from \code{thesaurus_flat}.
+
+Results are ordered by distance from the starting concepts.
+A concept may appear more than once if it can be reached
+through multiple hierarchical paths with different distances.
+
+Only concepts present in \code{thesaurus_flat} are returned.
 }
+\examples{
+\dontrun{
+# Connect to a database containing processed NCIt data
+con <- DBI::dbConnect(
+  RSQLite::SQLite(),
+  "thesaurus.sqlite"
+)
+
+ancestors <- getAncestors(
+  codes = "C2955",
+  db_connection = con
+)
+
+head(ancestors)
+
+DBI::dbDisconnect(con)
+}
+
 }
 \seealso{
-\code{\link[sqldf:sqldf]{sqldf::sqldf()}}, \code{\link[dplyr:select]{dplyr::select()}}, \code{\link[base:merge]{base::merge()}}
+\code{\link[=getDescendants]{getDescendants()}}, \code{\link[=saveThesaurus]{saveThesaurus()}}
 }

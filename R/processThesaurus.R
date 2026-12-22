@@ -2,41 +2,86 @@
 #
 # Licensed under a software academic use license provided with this software package (the "License");
 # you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at [link to package location of the license]
+# You may obtain a copy of the License at https://github.com/digital-cancer-research/nciTools
 # For commercial use, please contact Cancer Research Horizons at crh-cpmarketing@cancer.org.uk
 # Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
-#' Process the downloaded NCI Thesaurus
+#' Process the NCI Thesaurus
 #'
 #' @description
-#' This function processes the NCI Thesaurus from a flat file format, applying a series of transformations to:
-#' filter obsolete concepts,
-#' extract key information,
-#' prepare the data for analysis.
+#' Processes raw NCI Thesaurus (NCIt) data into structured tables
+#' suitable for terminology lookup, dictionary creation, and
+#' hierarchical analysis.
 #'
-#' The transformations include normalising synonyms, identifying solid neoplasm children, and handling generic entities and synonyms.
+#' The function removes obsolete concepts, extracts preferred terms,
+#' normalises parent relationships and synonyms, and applies
+#' additional modifications to support downstream terminology matching.
 #'
-#' @param thesaurus_file The path to the downloaded (raw) version of the NCI Thesaurus.
+#' @param NCIt A data frame containing raw NCI Thesaurus data,
+#'   typically returned by [downloadThesaurus()].
 #'
-#' @return Returns a list containing three dataframes:
-#' - `thesaurus`: The processed NCI Thesaurus data with relevant fields extracted and
-#'   formatted for analysis, including codes, preferred terms (PT), parents, synonyms,
-#'   and semantic types.
-#' - `parents`: A table mapping codes to their parent codes to facilitate hierarchical
-#'   analysis of the thesaurus entries.
-#' - `synonyms`: A table of synonyms for each code, expanded from the compressed format
-#'   in the source file to aid in text matching and lookup tasks.
+#' @return
+#' A named list containing three data frames:
+#'
+#' \describe{
+#'   \item{thesaurus}{
+#'     Processed NCIt concepts with the following columns:
+#'     \itemize{
+#'       \item `code`: NCIt concept code.
+#'       \item `PT`: Preferred term.
+#'       \item `parents`: List-column containing parent concept codes.
+#'       \item `synonyms`: List-column containing concept synonyms.
+#'       \item `semantic_type`: List-column containing semantic types.
+#'     }
+#'   }
+#'   \item{parents}{
+#'     A data frame containing `code` and `parents` columns,
+#'     with one row per parent-child relationship.
+#'   }
+#'   \item{synonyms}{
+#'     A data frame containing `code` and `synonyms` columns,
+#'     with one row per concept-synonym relationship.
+#'   }
+#' }
 #'
 #' @details
-#' The NCI Thesaurus is processed through several steps to make it suitable for analysis:
-#' - Column names are set.
-#' - A new column 'PT' (preferred term) is added.
-#' - The first synonym is used as the PT for each entity.
-#' - Obsolete and retired concepts are removed.
-#' - New parent-child relationships are added, e.g. between C9292 Solid Neoplasm and various solid tumour types.
-#' - Generic entities and synonyms that could lead to ambiguous matches are removed.
-#' - New synonyms are added where appropriate.
-#' - Parent-child relationships and synonyms are extracted into separate tables for convenient reuse in the pipeline.
+#' The processing includes:
+#'
+#' \enumerate{
+#'   \item Removing obsolete and retired concepts.
+#'   \item Extracting the preferred term (`PT`) from the first
+#'     synonym of each concept.
+#'   \item Splitting pipe-delimited parent codes, synonyms, and
+#'     semantic types into list-columns.
+#'   \item Adding selected parent-child relationships, including
+#'     relationships involving Solid Neoplasm (C9292),
+#'     Adult Solid Neoplasm (C8101), and activating RAS Q61X
+#'     (C177785).
+#'   \item Adding selected synonyms to improve terminology matching.
+#'   \item Removing predefined generic concepts and ambiguous synonyms
+#'     that could produce incorrect dictionary matches.
+#'   \item Removing synonyms containing parentheses.
+#'   \item Applying additional concept-specific synonym exclusions.
+#'   \item Creating separate tables of parent-child relationships
+#'     and synonyms.
+#' }
+#'
+#' These modifications are intended to support terminology matching
+#' in downstream applications. Consequently, the processed data
+#' do not represent an unmodified version of the NCI Thesaurus.
+#'
+#' @examples
+#' \dontrun{
+#' NCIt_raw <- downloadThesaurus()
+#' thesaurus <- processThesaurus(NCIt = NCIt_raw)
+#'
+#' head(thesaurus$thesaurus)
+#' head(thesaurus$parents)
+#' head(thesaurus$synonyms)
+#' }
+#'
+#' @seealso [downloadThesaurus()]
+#'
 #' @export
 processThesaurus = function(NCIt) {
 
@@ -115,19 +160,7 @@ processThesaurus = function(NCIt) {
 
   generic_entities <- c('C36541', 'C178120', 'C97927', 'C9484', 'C93102', 'C3420', 'C19296', 'C45576', 'C45581', 'C45584', 'C171188', 'C20195', 'C19798', "C17354", "C45596", 'C177682', 'C165233', 'C189957', 'C18093', 'C189956', 'C36280', 'C177693', 'C177694', 'C18060', 'C36391', 'C18016', 'C19295')
 
-  ## preview what will be removed
-  NCIt |>
-    dplyr::filter(code %in% generic_entities) |>
-    dplyr::select(code, PT)
-
   generic_synonyms <- c("Positive", "POSITIVE", "Yes", "Negative", "NEGATIVE", "Normal", 'Amplified', 'Exon 9', 'Exon 11', 'Exon 14', 'Exon 18', 'Exon 20 Insertion', 'Insertion', 'Mutation', 'Gene Mutation', 'Deletion', 'Gene Deletion', 'gene deletion', 'Amplification', 'Gene Amplification', 'Rearrangement', 'Gene Rearrangement', 'Fusion', 'Expression', 'Overexpression', 'Underexpression', 'Loss', 'LOH', 'Duplication', 'Internal Duplication', 'Frameshift', 'Splice Site')
-
-  ## preview what will be removed
-  NCIt |>
-    tidyr::unnest(cols = 'synonyms') |>
-    as.data.frame() |>
-    dplyr::filter(synonyms %in% generic_synonyms) |>
-    dplyr::select(code, PT, synonyms)
 
   NCIt_pruned <- NCIt |>
     dplyr::filter(!code %in% generic_entities) |>        ## delete generic entities entirely

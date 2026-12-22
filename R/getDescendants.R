@@ -2,29 +2,69 @@
 #
 # Licensed under a software academic use license provided with this software package (the "License");
 # you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at [link to package location of the license]
+# You may obtain a copy of the License at https://github.com/digital-cancer-research/nciTools
 # For commercial use, please contact Cancer Research Horizons at crh-cpmarketing@cancer.org.uk
 # Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
-#' Retrieve Descendants of NCI Thesaurus Terms
+#' Retrieve Descendants of NCI Thesaurus Concepts
 #'
-#' Given a set of codes, finds all descendant concepts (e.g., children, grandchildren) from the NCI Thesaurus hierarchy.
+#' @description
+#' Retrieves the descendants of one or more NCI Thesaurus (NCIt)
+#' concepts by recursively traversing parent-child relationships
+#' stored in a database.
+#'
+#' @param codes A character vector of NCIt concept codes for which
+#'   descendants should be retrieved.
+#'
+#' @param db_connection An active DBI database connection containing
+#'   the `parents` and `thesaurus_flat` tables, typically created
+#'   using [saveThesaurus()].
+#'
+#' @return
+#' A data frame containing:
+#' \describe{
+#'   \item{code}{NCIt concept code.}
+#'   \item{PT}{Preferred term for the concept.}
+#'   \item{distance}{Number of parent-child relationships separating
+#'     the concept from the starting concept.}
+#' }
+#'
+#' The starting concepts are included with `distance = 0`.
+#' Direct children have `distance = 1`, grandchildren have
+#' `distance = 2`, and so on.
 #'
 #' @details
-#' This function builds and executes a recursive SQL query to retrieve all descendant nodes for a given list of concept codes.\cr
-#' Descendants are identified using a parent-child relationship table (`NCIt_parents`).\cr
-#' The results are returned as a unique character vector of descendant codes.
+#' The function uses a recursive SQL Common Table Expression (CTE)
+#' to traverse the NCIt hierarchy.
 #'
-#' Internally, the function:
-#' - Quotes and formats the input codes for SQL `IN` syntax\cr
-#' - Uses a recursive CTE (Common Table Expression) to traverse downward through the concept hierarchy\cr
-#' - Returns a de-duplicated vector of descendant concept codes
+#' Parent-child relationships are obtained from the `parents`
+#' table, while concept codes and preferred terms are retrieved
+#' from `thesaurus_flat`.
 #'
-#' @param codes A character vector of NCI Thesaurus concept codes whose descendants should be retrieved.
-#' @param db_connection connection to a database that includes the `thesaurus_flat` and `parents` tables
-#' @return A character vector of descendant concept codes.
+#' Results are ordered by distance from the starting concepts.
+#' A concept may appear more than once if it can be reached
+#' through multiple hierarchical paths with different distances.
 #'
-#' @seealso [dplyr::pull()], [base::unique()]
+#' @examples
+#' \dontrun{
+#' # Assuming a database containing processed NCIt data
+#' con <- DBI::dbConnect(
+#'   RSQLite::SQLite(),
+#'   "thesaurus.sqlite"
+#' )
+#'
+#' descendants <- getDescendants(
+#'   codes = "C2955",
+#'   db_connection = con
+#' )
+#'
+#' head(descendants)
+#'
+#' DBI::dbDisconnect(con)
+#' }
+#'
+#' @seealso [getAncestors()], [saveThesaurus()]
+#'
 #' @export
 getDescendants <- function(codes, db_connection) {
   # formatted_codes = sprintf('"%s"', codes) |>

@@ -1,3 +1,6 @@
 ^nciTools\.Rproj$
 ^\.Rproj\.user$
 ^LICENSE\.md$
+^vignettes/build_ncit_database\.Rmd$
+^vignettes/build_ncit_database\.html$
+^nciTools\.pdf$

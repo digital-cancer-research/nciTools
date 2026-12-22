@@ -2,22 +2,63 @@
 % Please edit documentation in R/saveThesaurus.R
 \name{saveThesaurus}
 \alias{saveThesaurus}
-\title{Save annotated trial data to SQLite database}
+\title{Save Processed NCI Thesaurus to a Database}
 \usage{
 saveThesaurus(thesaurus_processed, db_connection)
 }
 \arguments{
-\item{thesaurus_processed}{A list of dataframes containing processed information from NCI thesaurus.}
+\item{thesaurus_processed}{A named list containing the processed
+NCI Thesaurus data, typically returned by \code{\link[=processThesaurus]{processThesaurus()}}.
+The list must contain \code{thesaurus}, \code{parents}, and \code{synonyms}
+data frames.}
 
-\item{db_connection}{connection to a SQLite database}
+\item{db_connection}{An active DBI database connection,
+typically to a SQLite database.}
 }
 \value{
-Returns the relative path to the populated SQLite database
+Returns \code{NULL} invisibly.
 }
 \description{
-This is the final step in the trial annotation pipeline.\cr
-Data are saved to a local SQLite database for ingestion by user interfaces.
+Saves processed NCI Thesaurus (NCIt) data to a database
+using an existing DBI database connection.
 }
 \details{
-list-columns are flattened into pipe-delimited strings
+The function creates or overwrites three database tables:
+
+\describe{
+\item{thesaurus_flat}{
+Processed NCIt concepts, with the \code{parents}, \code{synonyms},
+and \code{semantic_type} list-columns converted to
+pipe-delimited character strings.
+}
+\item{parents}{
+Parent-child relationships, with one row per relationship.
+}
+\item{synonyms}{
+Concept synonyms, with one row per concept-synonym relationship.
+}
+}
+
+Existing tables with these names are overwritten.
+
+The database connection remains open after the function completes.
+The caller is responsible for closing the connection.
+}
+\examples{
+\dontrun{
+NCIt_raw <- downloadThesaurus()
+thesaurus <- processThesaurus(NCIt = NCIt_raw)
+
+db_path <- tempfile(fileext = ".sqlite")
+con <- DBI::dbConnect(RSQLite::SQLite(), db_path)
+
+saveThesaurus(
+  thesaurus_processed = thesaurus,
+  db_connection = con
+)
+}
+
+}
+\seealso{
+\code{\link[=processThesaurus]{processThesaurus()}}
 }

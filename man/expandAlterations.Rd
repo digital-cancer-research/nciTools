@@ -4,10 +4,12 @@
 \alias{expandAlterations}
 \title{Expand Molecular Dysfunctions}
 \usage{
-expandAlterations(codes)
+expandAlterations(codes, db_connection)
 }
 \arguments{
 \item{codes}{One or more codes for NCI thesaurus entities of semantic type \verb{Cell or Molecular Dysfunction}.}
+
+\item{db_connection}{connection to database that includes thesaurus used to get ancestors.}
 }
 \value{
 The expanded set of codes

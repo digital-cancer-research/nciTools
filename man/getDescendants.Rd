@@ -2,33 +2,67 @@
 % Please edit documentation in R/getDescendants.R
 \name{getDescendants}
 \alias{getDescendants}
-\title{Retrieve Descendants of NCI Thesaurus Terms}
+\title{Retrieve Descendants of NCI Thesaurus Concepts}
 \usage{
 getDescendants(codes, db_connection)
 }
 \arguments{
-\item{codes}{A character vector of NCI Thesaurus concept codes whose descendants should be retrieved.}
+\item{codes}{A character vector of NCIt concept codes for which
+descendants should be retrieved.}
 
-\item{db_connection}{connection to a database that includes the \code{thesaurus_flat} and \code{parents} tables}
+\item{db_connection}{An active DBI database connection containing
+the \code{parents} and \code{thesaurus_flat} tables, typically created
+using \code{\link[=saveThesaurus]{saveThesaurus()}}.}
 }
 \value{
-A character vector of descendant concept codes.
+A data frame containing:
+\describe{
+\item{code}{NCIt concept code.}
+\item{PT}{Preferred term for the concept.}
+\item{distance}{Number of parent-child relationships separating
+the concept from the starting concept.}
+}
+
+The starting concepts are included with \code{distance = 0}.
+Direct children have \code{distance = 1}, grandchildren have
+\code{distance = 2}, and so on.
 }
 \description{
-Given a set of codes, finds all descendant concepts (e.g., children, grandchildren) from the NCI Thesaurus hierarchy.
+Retrieves the descendants of one or more NCI Thesaurus (NCIt)
+concepts by recursively traversing parent-child relationships
+stored in a database.
 }
 \details{
-This function builds and executes a recursive SQL query to retrieve all descendant nodes for a given list of concept codes.\cr
-Descendants are identified using a parent-child relationship table (\code{NCIt_parents}).\cr
-The results are returned as a unique character vector of descendant codes.
+The function uses a recursive SQL Common Table Expression (CTE)
+to traverse the NCIt hierarchy.
 
-Internally, the function:
-\itemize{
-\item Quotes and formats the input codes for SQL \code{IN} syntax\cr
-\item Uses a recursive CTE (Common Table Expression) to traverse downward through the concept hierarchy\cr
-\item Returns a de-duplicated vector of descendant concept codes
+Parent-child relationships are obtained from the \code{parents}
+table, while concept codes and preferred terms are retrieved
+from \code{thesaurus_flat}.
+
+Results are ordered by distance from the starting concepts.
+A concept may appear more than once if it can be reached
+through multiple hierarchical paths with different distances.
 }
+\examples{
+\dontrun{
+# Assuming a database containing processed NCIt data
+con <- DBI::dbConnect(
+  RSQLite::SQLite(),
+  "thesaurus.sqlite"
+)
+
+descendants <- getDescendants(
+  codes = "C2955",
+  db_connection = con
+)
+
+head(descendants)
+
+DBI::dbDisconnect(con)
+}
+
 }
 \seealso{
-\code{\link[sqldf:sqldf]{sqldf::sqldf()}}, \code{\link[dplyr:pull]{dplyr::pull()}}, \code{\link[base:unique]{base::unique()}}
+\code{\link[=getAncestors]{getAncestors()}}, \code{\link[=saveThesaurus]{saveThesaurus()}}
 }

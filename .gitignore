@@ -5,3 +5,7 @@
 *.Rd
 *.Rd
 *.Rd
+.DS_Store
+.Rhistory
+R/.RData
+.Rhistory

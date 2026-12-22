@@ -2,37 +2,70 @@
 % Please edit documentation in R/getNCIt_relationships.R
 \name{getNCIt_relationships}
 \alias{getNCIt_relationships}
-\title{Get NCIt Relationships from NCI Thesaurus API}
+\title{Retrieve NCI Thesaurus Concept Relationships}
 \usage{
 getNCIt_relationships(code, include_what)
 }
 \arguments{
-\item{code}{A character string representing the NCIt code (concept ID) for which to retrieve relationships.}
+\item{code}{A character string containing the NCIt concept code
+for which relationships should be retrieved.}
 
-\item{include_what}{A character string indicating the type of relationships to include. Valid options are:
-\code{roles}, \code{inverseRoles}, \code{associations}, or \code{inverseAssociations}.
-This determines which relationship information will be returned for the specified code.}
+\item{include_what}{A character string specifying the type of
+relationships to retrieve. Supported options are:
+\describe{
+\item{roles}{Roles associated with the concept.}
+\item{inverseRoles}{Inverse roles associated with the concept.}
+\item{associations}{Associations involving the concept.}
+\item{inverseAssociations}{Inverse associations involving
+the concept.}
+}}
 }
 \value{
-A data frame containing the specified relationships for the NCIt code. If no relationships are found, it returns \code{NULL}.
+A data frame containing the requested relationships.
+
+Each row represents a relationship returned by the API.
+Columns depend on the relationship type and API response,
+and may include:
+\describe{
+\item{type}{Type of relationship.}
+\item{relatedCode}{NCIt code of the related concept.}
+}
+
+Returns \code{NULL} if the requested relationship field is absent
+or \code{NULL} in the API response.
 }
 \description{
-This function queries the NCI Thesaurus to retrieve relationships based on a given code and inclusion criteria.
-It fetches information from the National Cancer Institute's EVS API for a given concept and returns the specified relationships.
+Retrieves relationships associated with an NCI Thesaurus (NCIt)
+concept using the NCI Enterprise Vocabulary Services (EVS)
+REST API.
 }
 \details{
-This function constructs a request to the NCI EVS API endpoint to search for the specified NCIt code and includes the relationships
-based on the \code{include_what} parameter. The result is parsed into a tibble (data frame), with each relationship type presented
-in separate columns.
+The function queries the NCI EVS REST API using the
+\verb{/api/v1/concept/ncit/search} endpoint.
 
-The following values are valid for \code{include_what}:
-\itemize{
-\item \code{roles}: Returns roles associated with the concept.
-\item \code{inverseRoles}: Returns inverse roles related to the concept.
-\item \code{associations}: Returns associations linked to the concept.
-\item \code{inverseAssociations}: Returns inverse associations for the concept.
+The supplied concept code is used as the search term,
+with the search type set to \code{match} and the page size set to 1.
+
+The requested relationship data are extracted from the first
+concept returned by the API and converted into a data frame.
+
+The function requires an internet connection.
 }
+\examples{
+\dontrun{
+relationships <- getNCIt_relationships(
+  code = "C98365",
+  include_what = "inverseRoles"
+)
+
+if (!is.null(relationships)) {
+  head(relationships)
+}
+}
+
 }
 \seealso{
 \url{https://evsexplore.semantics.cancer.gov/evsexplore/evsapi}
+
+\url{https://github.com/NCIEVS/evsrestapi-client-SDK/blob/main/doc/INCLUDE.md}
 }

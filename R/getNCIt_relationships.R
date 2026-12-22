@@ -2,42 +2,90 @@
 #
 # Licensed under a software academic use license provided with this software package (the "License");
 # you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at [link to package location of the license]
+# You may obtain a copy of the License at https://github.com/digital-cancer-research/nciTools
 # For commercial use, please contact Cancer Research Horizons at crh-cpmarketing@cancer.org.uk
 # Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
-#' Get NCIt Relationships from NCI Thesaurus API
+#' Retrieve NCI Thesaurus Concept Relationships
 #'
-#' This function queries the NCI Thesaurus to retrieve relationships based on a given code and inclusion criteria.
-#' It fetches information from the National Cancer Institute's EVS API for a given concept and returns the specified relationships.
+#' @description
+#' Retrieves relationships associated with an NCI Thesaurus (NCIt)
+#' concept using the NCI Enterprise Vocabulary Services (EVS)
+#' REST API.
 #'
-#' @param code A character string representing the NCIt code (concept ID) for which to retrieve relationships.
-#' @param include_what A character string indicating the type of relationships to include. Valid options are:
-#'   `roles`, `inverseRoles`, `associations`, or `inverseAssociations` `minimal`, `summary`, `full`, `associations`, `children`, `definitions`, `disjointWith`, `history`, `inverseAssociations`, `inverseRoles`, `maps`, `parents`, `properties`, `roles`, `synonyms`
-#'   This determines which relationship information will be returned for the specified code.
+#' @param code A character string containing the NCIt concept code
+#'   for which relationships should be retrieved.
 #'
-#' @return A data frame containing the specified relationships for the NCIt code. If no relationships are found, it returns `NULL`.
+#' @param include_what A character string specifying the type of
+#'   relationships to retrieve. Supported options are:
+#'   \describe{
+#'     \item{roles}{Roles associated with the concept.}
+#'     \item{inverseRoles}{Inverse roles associated with the concept.}
+#'     \item{associations}{Associations involving the concept.}
+#'     \item{inverseAssociations}{Inverse associations involving
+#'       the concept.}
+#'   }
+#'
+#' @return
+#' A data frame containing the requested relationships.
+#'
+#' Each row represents a relationship returned by the API.
+#' Columns depend on the relationship type and API response,
+#' and may include:
+#' \describe{
+#'   \item{type}{Type of relationship.}
+#'   \item{relatedCode}{NCIt code of the related concept.}
+#' }
+#'
+#' Returns `NULL` if the requested relationship field is absent
+#' or `NULL` in the API response.
 #'
 #' @details
-#' This function constructs a request to the NCI EVS API endpoint to search for the specified NCIt code and includes the relationships
-#' based on the `include_what` parameter. The result is parsed into a tibble (data frame), with each relationship type presented
-#' in separate columns.
+#' The function queries the NCI EVS REST API using the
+#' `/api/v1/concept/ncit/search` endpoint.
 #'
-#' Examples for `include_what`:
+#' The supplied concept code is used as the search term,
+#' with the search type set to `match` and the page size set to 1.
 #'
-#' - `roles`: Returns roles associated with the concept.
-#' - `inverseRoles`: Returns inverse roles related to the concept.
-#' - `associations`: Returns associations linked to the concept.
-#' - `inverseAssociations`: Returns inverse associations for the concept.
+#' The requested relationship data are extracted from the first
+#' concept returned by the API and converted into a data frame.
 #'
-#' @import httr
-#' @import tibble
-#' @import tidyr
+#' The function requires an internet connection.
 #'
-#' @seealso \url{https://evsexplore.semantics.cancer.gov/evsexplore/evsapi}
-#' @seealso \url {https://github.com/NCIEVS/evsrestapi-client-SDK/blob/main/doc/INCLUDE.md}
+#' @examples
+#' \dontrun{
+#' relationships <- getNCIt_relationships(
+#'   code = "C98365",
+#'   include_what = "inverseRoles"
+#' )
+#'
+#' if (!is.null(relationships)) {
+#'   head(relationships)
+#' }
+#' }
+#'
+#' @seealso
+#' \url{https://evsexplore.semantics.cancer.gov/evsexplore/evsapi}
+#'
+#' \url{https://github.com/NCIEVS/evsrestapi-client-SDK/blob/main/doc/INCLUDE.md}
+#'
 #' @export
 getNCIt_relationships <- function(code, include_what) {
+  ## Validate relationship type
+  valid_types <- c("roles", "inverseRoles", "associations", "inverseAssociations")
+
+  if (
+    !is.character(include_what) ||
+    length(include_what) != 1L ||
+    is.na(include_what) ||
+    !include_what %in% valid_types
+    ) {stop(
+      "Invalid 'include_what'. Must be one of: ",
+      paste(valid_types, collapse = ", "),
+      call. = FALSE)
+  }
+
+
   ## set base parameters for querying NCI thesaurus API endpoint
   base_url <- 'https://api-evsrest.nci.nih.gov'
   endpoint <- "/api/v1/concept/ncit/search"
@@ -52,6 +100,7 @@ getNCIt_relationships <- function(code, include_what) {
 
   # Make the GET request with query parameters
   response <- httr::GET(evs_url, query = query_params)
+  httr::stop_for_status(response)
   # Parse the response content
   content <- httr::content(response, "parsed")
 

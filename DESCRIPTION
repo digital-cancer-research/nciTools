@@ -16,4 +16,6 @@ Imports:
     quanteda,
     stringr,
     tibble,
-    tidyr
+    tidyr,
+    RSQLite
+

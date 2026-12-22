@@ -2,43 +2,84 @@
 % Please edit documentation in R/processThesaurus.R
 \name{processThesaurus}
 \alias{processThesaurus}
-\title{Process the downloaded NCI Thesaurus}
+\title{Process the NCI Thesaurus}
 \usage{
-processThesaurus(thesaurus_file)
+processThesaurus(NCIt)
 }
 \arguments{
-\item{thesaurus_file}{The path to the downloaded (raw) version of the NCI Thesaurus.}
+\item{NCIt}{A data frame containing raw NCI Thesaurus data,
+typically returned by \code{\link[=downloadThesaurus]{downloadThesaurus()}}.}
 }
 \value{
-Returns a list containing three dataframes:
+A named list containing three data frames:
+
+\describe{
+\item{thesaurus}{
+Processed NCIt concepts with the following columns:
 \itemize{
-\item \code{thesaurus}: The processed NCI Thesaurus data with relevant fields extracted and
-formatted for analysis, including codes, preferred terms (PT), parents, synonyms,
-and semantic types.
-\item \code{parents}: A table mapping codes to their parent codes to facilitate hierarchical
-analysis of the thesaurus entries.
-\item \code{synonyms}: A table of synonyms for each code, expanded from the compressed format
-in the source file to aid in text matching and lookup tasks.
+\item \code{code}: NCIt concept code.
+\item \code{PT}: Preferred term.
+\item \code{parents}: List-column containing parent concept codes.
+\item \code{synonyms}: List-column containing concept synonyms.
+\item \code{semantic_type}: List-column containing semantic types.
+}
+}
+\item{parents}{
+A data frame containing \code{code} and \code{parents} columns,
+with one row per parent-child relationship.
+}
+\item{synonyms}{
+A data frame containing \code{code} and \code{synonyms} columns,
+with one row per concept-synonym relationship.
+}
 }
 }
 \description{
-This function processes the NCI Thesaurus from a flat file format, applying a series of transformations to:
-filter obsolete concepts,
-extract key information,
-prepare the data for analysis.
+Processes raw NCI Thesaurus (NCIt) data into structured tables
+suitable for terminology lookup, dictionary creation, and
+hierarchical analysis.
 
-The transformations include normalising synonyms, identifying solid neoplasm children, and handling generic entities and synonyms.
+The function removes obsolete concepts, extracts preferred terms,
+normalises parent relationships and synonyms, and applies
+additional modifications to support downstream terminology matching.
 }
 \details{
-The NCI Thesaurus is processed through several steps to make it suitable for analysis:
-\itemize{
-\item Column names are set.
-\item A new column 'PT' (preferred term) is added.
-\item The first synonym is used as the PT for each entity.
-\item Obsolete and retired concepts are removed.
-\item New parent-child relationships are added, e.g. between C9292 Solid Neoplasm and various solid tumour types.
-\item Generic entities and synonyms that could lead to ambiguous matches are removed.
-\item New synonyms are added where appropriate.
-\item Parent-child relationships and synonyms are extracted into separate tables for convenient reuse in the pipeline.
+The processing includes:
+
+\enumerate{
+\item Removing obsolete and retired concepts.
+\item Extracting the preferred term (\code{PT}) from the first
+synonym of each concept.
+\item Splitting pipe-delimited parent codes, synonyms, and
+semantic types into list-columns.
+\item Adding selected parent-child relationships, including
+relationships involving Solid Neoplasm (C9292),
+Adult Solid Neoplasm (C8101), and activating RAS Q61X
+(C177785).
+\item Adding selected synonyms to improve terminology matching.
+\item Removing predefined generic concepts and ambiguous synonyms
+that could produce incorrect dictionary matches.
+\item Removing synonyms containing parentheses.
+\item Applying additional concept-specific synonym exclusions.
+\item Creating separate tables of parent-child relationships
+and synonyms.
 }
+
+These modifications are intended to support terminology matching
+in downstream applications. Consequently, the processed data
+do not represent an unmodified version of the NCI Thesaurus.
+}
+\examples{
+\dontrun{
+NCIt_raw <- downloadThesaurus()
+thesaurus <- processThesaurus(NCIt = NCIt_raw)
+
+head(thesaurus$thesaurus)
+head(thesaurus$parents)
+head(thesaurus$synonyms)
+}
+
+}
+\seealso{
+\code{\link[=downloadThesaurus]{downloadThesaurus()}}
 }
